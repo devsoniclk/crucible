@@ -23,19 +23,20 @@ The clustering step is what makes this practical. You typically have hundreds of
 ## Usage
 
 ```bash
-pip install -e .
+pip install "git+https://github.com/devsoniclk/crucible.git"
+# note: the package and CLI are named `postmortem`
 
 # ingest a failure trace
-crucible add examples/traces/failing_trace.jsonl --label "tool-loop"
+postmortem add examples/traces/failing_trace.jsonl --label "tool-loop"
 
 # build eval suite from labeled traces
-crucible build --out examples/suite
+postmortem build --out examples/suite
 
 # run suite against your agent
-crucible run examples/suite --agent my_agent.py
+postmortem run examples/suite --agent my_agent.py
 
 # find patterns in unlabeled traces
-crucible cluster examples/traces
+postmortem cluster examples/traces
 ```
 
 ## Trace format
