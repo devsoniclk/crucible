@@ -117,7 +117,10 @@ def run(suite_dir: str, agent: str):
 
     agent_fn = _load_agent(agent)
     runner = SuiteRunner()
-    report = runner.run(suite_dir, agent_fn)
+    try:
+        report = runner.run(suite_dir, agent_fn)
+    except (FileNotFoundError, ValueError) as exc:
+        raise click.ClickException(str(exc)) from exc
 
     table = Table(title="Postmortem Run Report")
     table.add_column("Case", style="cyan")

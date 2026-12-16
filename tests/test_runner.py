@@ -190,3 +190,30 @@ class TestSuiteRunner:
         summary = report.summary()
         assert "Total: 1" in summary
         assert "Passed: 1" in summary
+
+
+def _passing_case(case_id="c1"):
+    return EvalCase(
+        id=case_id,
+        label="test",
+        input={"messages": [{"role": "user", "content": "hi"}]},
+        assertions=[Assertion(type="contains", expected="Hello")],
+    )
+
+
+def test_second_run_ignores_its_own_results_file(tmp_path):
+    _write_case(tmp_path, _passing_case())
+    runner = SuiteRunner()
+    runner.run(str(tmp_path), _mock_agent)
+    assert (tmp_path / ".results.json").exists()
+
+    report = runner.run(str(tmp_path), _mock_agent)
+    assert report.total == 1
+
+
+def test_broken_case_file_is_reported_not_skipped(tmp_path):
+    _write_case(tmp_path, _passing_case())
+    (tmp_path / "broken.yaml").write_text("id: [unclosed\n")
+
+    with pytest.raises(ValueError, match="broken.yaml"):
+        SuiteRunner().run(str(tmp_path), _mock_agent)
