@@ -74,13 +74,18 @@ def _load_suite(suite_dir: str) -> list[EvalCase]:
     cases: list[EvalCase] = []
     for ext in ("*.yaml", "*.yml", "*.json"):
         for f in sorted(p.glob(ext)):
+            # Hidden files such as .results.json are the runner's own state.
+            if f.name.startswith("."):
+                continue
+            # A case file that fails to load must not vanish from the run,
+            # or a suite can report all green with cases missing.
             try:
                 if f.suffix == ".json":
                     cases.append(EvalCase.from_json(f))
                 else:
                     cases.append(EvalCase.from_yaml(f))
-            except Exception:
-                continue
+            except Exception as exc:
+                raise ValueError(f"Could not load eval case {f}: {exc}") from exc
     return cases
 
 
