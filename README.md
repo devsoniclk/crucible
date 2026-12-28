@@ -70,13 +70,22 @@ assertions:
 ## Python API
 
 ```python
-from crucible import from_trace, run_suite
+from postmortem import from_trace, run_suite
 
 case = from_trace("trace.jsonl")
+case.to_yaml("suite/case.yaml")  # create suite/ first
 
+# my_agent must be a callable accepting (messages, **context), returning
+# a string or a dict with "output" and optional "tool_calls".
 report = run_suite("suite/", agent=my_agent)
+assert report.total > 0 and report.failed == 0
 assert report.no_regressions
 ```
+
+The runner saves previous results in `suite/.results.json`. On a first run,
+there are no previous passes to regress from, so `no_regressions` can be true
+even when cases fail. Use the total and failed counts as an additional gate
+when you require a nonempty, passing suite.
 
 ## License
 
