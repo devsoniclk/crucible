@@ -72,6 +72,7 @@ def _load_suite(suite_dir: str) -> list[EvalCase]:
         raise FileNotFoundError(f"Suite directory not found: {suite_dir}")
 
     cases: list[EvalCase] = []
+    seen_ids: dict[str, Path] = {}
     for ext in ("*.yaml", "*.yml", "*.json"):
         for f in sorted(p.glob(ext)):
             # Hidden files such as .results.json are the runner's own state.
@@ -81,11 +82,17 @@ def _load_suite(suite_dir: str) -> list[EvalCase]:
             # or a suite can report all green with cases missing.
             try:
                 if f.suffix == ".json":
-                    cases.append(EvalCase.from_json(f))
+                    case = EvalCase.from_json(f)
                 else:
-                    cases.append(EvalCase.from_yaml(f))
+                    case = EvalCase.from_yaml(f)
             except Exception as exc:
                 raise ValueError(f"Could not load eval case {f}: {exc}") from exc
+            if case.id in seen_ids:
+                raise ValueError(
+                    f"Duplicate eval case ID {case.id!r}: {seen_ids[case.id]} and {f}"
+                )
+            seen_ids[case.id] = f
+            cases.append(case)
     return cases
 
 

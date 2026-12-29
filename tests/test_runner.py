@@ -217,3 +217,16 @@ def test_broken_case_file_is_reported_not_skipped(tmp_path):
 
     with pytest.raises(ValueError, match="broken.yaml"):
         SuiteRunner().run(str(tmp_path), _mock_agent)
+
+
+def test_duplicate_case_ids_are_rejected_before_running_agent(tmp_path):
+    _passing_case().to_yaml(tmp_path / "first.yaml")
+    _passing_case().to_json(tmp_path / "second.json")
+
+    def unexpected_agent(*args, **kwargs):
+        pytest.fail("Duplicate IDs must be detected before agent execution")
+
+    with pytest.raises(ValueError, match=r"Duplicate eval case ID 'c1'.*first\.yaml.*second\.json"):
+        SuiteRunner().run(str(tmp_path), unexpected_agent)
+
+    assert not (tmp_path / ".results.json").exists()
