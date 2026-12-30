@@ -103,9 +103,20 @@ def _load_previous_results(suite_dir: str) -> dict[str, bool]:
         return {}
     try:
         data = json.loads(results_path.read_text())
-        return {r["case_id"]: r["passed"] for r in data.get("results", [])}
-    except Exception:
-        return {}
+        rows = data["results"]
+        if not isinstance(rows, list):
+            raise ValueError("results must be a list")
+        previous: dict[str, bool] = {}
+        for row in rows:
+            case_id, passed = row["case_id"], row["passed"]
+            if not isinstance(case_id, str) or not isinstance(passed, bool):
+                raise ValueError("invalid case ID or pass status")
+            if case_id in previous:
+                raise ValueError(f"duplicate case ID {case_id!r}")
+            previous[case_id] = passed
+        return previous
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise ValueError(f"Could not load previous results {results_path}: {exc}") from exc
 
 
 def _save_results(suite_dir: str, report: RunReport):

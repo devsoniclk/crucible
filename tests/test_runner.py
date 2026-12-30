@@ -230,3 +230,22 @@ def test_duplicate_case_ids_are_rejected_before_running_agent(tmp_path):
         SuiteRunner().run(str(tmp_path), unexpected_agent)
 
     assert not (tmp_path / ".results.json").exists()
+
+
+@pytest.mark.parametrize("baseline", [
+    "{broken",
+    '{"results": {}}',
+    '{"results": [{"case_id": "c1", "passed": "false"}]}',
+    '{"results": [{"case_id": "c1", "passed": true}, {"case_id": "c1", "passed": false}]}',
+])
+def test_invalid_baseline_is_not_silently_discarded(tmp_path, baseline):
+    _write_case(tmp_path, _passing_case())
+    results = tmp_path / ".results.json"
+    results.write_text(baseline)
+
+    def unexpected_agent(*args, **kwargs):
+        pytest.fail("Invalid baseline must be detected before agent execution")
+
+    with pytest.raises(ValueError, match=r"Could not load previous results.*\.results\.json"):
+        SuiteRunner().run(str(tmp_path), unexpected_agent)
+    assert results.read_text() == baseline
