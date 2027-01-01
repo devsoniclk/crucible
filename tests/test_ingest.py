@@ -88,6 +88,15 @@ class TestJSONLIngest:
         traces = ingest.parse(str(f))
         assert len(traces) == 2
 
+    @pytest.mark.parametrize("as_array", [False, True])
+    def test_skips_non_object_records_without_losing_valid_traces(self, tmp_path, as_array):
+        records = [{"id": "t1"}, None, 42, "noise", [], {"id": "t2"}]
+        f = tmp_path / "mixed.jsonl"
+        text = json.dumps(records) if as_array else "\n".join(map(json.dumps, records))
+        f.write_text(text)
+        traces = JSONLTraceIngest().parse(str(f))
+        assert [trace.id for trace in traces] == ["t1", "t2"]
+
     def test_parse_empty(self, tmp_path):
         f = tmp_path / "empty.jsonl"
         f.write_text("")

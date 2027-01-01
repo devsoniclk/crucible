@@ -26,7 +26,8 @@ class JSONLTraceIngest(TraceIngest):
             data = json.loads(text)
             if isinstance(data, list):
                 for item in data:
-                    traces.append(Trace.from_dict(item))
+                    if isinstance(item, dict):
+                        traces.append(Trace.from_dict(item))
             elif isinstance(data, dict):
                 traces.append(Trace.from_dict(data))
             return traces
@@ -40,7 +41,8 @@ class JSONLTraceIngest(TraceIngest):
                 continue
             try:
                 data = json.loads(line)
-                traces.append(Trace.from_dict(data))
+                if isinstance(data, dict):
+                    traces.append(Trace.from_dict(data))
             except json.JSONDecodeError:
                 # Skip malformed lines
                 continue
