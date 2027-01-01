@@ -125,3 +125,36 @@ class TestJSONLIngest:
             assert len(traces) == 1
             assert traces[0].id == "trace-002"
             assert traces[0].outcome == "failure"
+
+
+class TestOTELIngest:
+    def test_groups_trace_across_resources_and_scopes(self, tmp_path):
+        from postmortem.ingest.otel import OTELTraceIngest
+
+        def span(trace_id, time, key, content, **extra):
+            return {
+                "traceId": trace_id,
+                "startTimeUnixNano": time,
+                "attributes": [{"key": key, "value": {"stringValue": content}}],
+                **extra,
+            }
+
+        prompt = span("trace-a", "100", "gen_ai.user.message", "hello")
+        assistant = span("trace-a", "200", "gen_ai.assistant.message", "working")
+        error = span("trace-a", "300", "gen_ai.tool.result", "failed",
+                     status={"code": "ERROR", "message": "tool failed"})
+        other = span("trace-b", "150", "gen_ai.user.message", "other")
+        data = {"resourceSpans": [
+            {"scopeSpans": [{"spans": [error, other]}]},
+            {"scopeSpans": [{"spans": [assistant]}, {"spans": [prompt]}]},
+        ]}
+        path = tmp_path / "otel.json"
+        path.write_text(json.dumps(data))
+        traces = OTELTraceIngest().parse(str(path))
+        assert len(traces) == 2
+        by_id = {trace.id: trace for trace in traces}
+        assert [msg.role for msg in by_id["trace-a"].messages] == ["user", "assistant", "tool"]
+        assert by_id["trace-a"].outcome == "error"
+        assert by_id["trace-a"].metadata.error == "tool failed"
+        assert by_id["trace-b"].outcome == "success"
+        assert [msg.content for msg in by_id["trace-b"].messages] == ["other"]

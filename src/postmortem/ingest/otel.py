@@ -30,12 +30,13 @@ class OTELTraceIngest(TraceIngest):
 
     def _parse_otel_json(self, data: dict) -> list[Trace]:
         """Parse standard OTLP JSON format."""
-        traces: list[Trace] = []
+        spans: list[dict] = []
         for rs in data.get("resourceSpans", []):
             for ss in rs.get("scopeSpans", []):
-                spans = ss.get("spans", [])
-                traces.extend(self._group_spans(spans))
-        return traces
+                spans.extend(ss.get("spans", []))
+        # A distributed trace can span multiple resources and instrumentation
+        # scopes. Group once across the entire export to preserve its outcome.
+        return self._group_spans(spans)
 
     def _parse_span_list(self, spans: list[dict]) -> list[Trace]:
         """Parse a flat list of spans."""
