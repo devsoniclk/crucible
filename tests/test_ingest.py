@@ -158,3 +158,17 @@ class TestOTELIngest:
         assert by_id["trace-a"].metadata.error == "tool failed"
         assert by_id["trace-b"].outcome == "success"
         assert [msg.content for msg in by_id["trace-b"].messages] == ["other"]
+
+    @pytest.mark.parametrize("status_code", [2, "STATUS_CODE_ERROR", "ERROR"])
+    def test_standard_otel_error_status(self, tmp_path, status_code):
+        from postmortem.ingest.otel import OTELTraceIngest
+
+        path = tmp_path / "otel-status.json"
+        path.write_text(json.dumps([
+            {"traceId": "failed", "status": {"code": status_code, "message": "failed"}},
+            {"traceId": "ok", "status": {"code": 1}},
+        ]))
+        traces = {trace.id: trace for trace in OTELTraceIngest().parse(str(path))}
+        assert traces["failed"].outcome == "error"
+        assert traces["failed"].metadata.error == "failed"
+        assert traces["ok"].outcome == "success"

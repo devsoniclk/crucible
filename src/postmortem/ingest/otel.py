@@ -92,7 +92,9 @@ class OTELTraceIngest(TraceIngest):
 
             # Check status
             status = span.get("status", {})
-            if status.get("code") == "ERROR" or attrs.get("error.type"):
+            # OTLP JSON supports the numeric enum and its canonical name.
+            # Keep the legacy shorthand used by earlier trace exports.
+            if status.get("code") in (2, "STATUS_CODE_ERROR", "ERROR") or attrs.get("error.type"):
                 outcome = "error"
                 metadata.error = status.get("message", attrs.get("error.type", ""))
 
